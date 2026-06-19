@@ -1,0 +1,132 @@
+// prisma/schema.prisma
+// Prisma schema for AdmitAI College Admission Predictor Authentication & Authorization Module
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Role {
+  id        Int      @id @default(autoincrement())
+  role_name String   @unique @db.VarChar(50)
+  users     User[]
+
+  @@map("roles")
+}
+
+model User {
+  id              Int              @id @default(autoincrement())
+  name            String           @db.VarChar(255)
+  email           String           @unique @db.VarChar(255)
+  password_hash   String           @db.VarChar(255)
+  role_id         Int
+  role            Role             @relation(fields: [role_id], references: [id])
+  status          String           @default("ACTIVE") @db.VarChar(50)
+  created_at      DateTime         @default(now()) @db.Timestamptz
+  sessions        UserSession[]
+  password_resets PasswordReset[]
+  academic_profile AcademicProfile?
+
+  @@index([email], name: "idx_users_email")
+  @@map("users")
+}
+
+model UserSession {
+  id            Int      @id @default(autoincrement())
+  user_id       Int
+  user          User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  access_token  String   @db.Text
+  refresh_token String   @db.Text
+  expires_at    DateTime @db.Timestamptz
+
+  @@index([access_token], name: "idx_sessions_access_token")
+  @@index([refresh_token], name: "idx_sessions_refresh_token")
+  @@map("user_sessions")
+}
+
+model PasswordReset {
+  id          Int      @id @default(autoincrement())
+  user_id     Int
+  user        User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  reset_token String   @unique @db.VarChar(255)
+  expires_at  DateTime @db.Timestamptz
+
+  @@index([reset_token], name: "idx_password_resets_token")
+  @@map("password_resets")
+}
+
+model College {
+  id                   Int                 @id @default(autoincrement())
+  name                 String              @unique @db.VarChar(255)
+  location             String              @db.VarChar(255)
+  state                String              @default("Tamil Nadu") @db.VarChar(100)
+  district             String              @db.VarChar(100)
+  fees                 Int
+  cutoff               Float
+  placement_percentage Float
+  available_courses    String              @db.Text
+  accreditation        String              @db.VarChar(100)
+  college_type         String              @db.VarChar(100)
+  
+  cutoff_oc            Float?
+  cutoff_bc            Float?
+  cutoff_bcm           Float?
+  cutoff_mbc           Float?
+  cutoff_sc            Float?
+  cutoff_sca           Float?
+  cutoff_st            Float?
+
+  predictions          PredictionHistory[]
+
+  @@map("colleges")
+}
+
+model Course {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique @db.VarChar(255)
+  eligibility String   @db.VarChar(255)
+  fees        Int
+  duration    Int
+  department  String   @db.VarChar(255)
+
+  @@map("courses")
+}
+
+model AcademicProfile {
+  id                  Int      @id @default(autoincrement())
+  user_id             Int      @unique
+  user                User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  tenth_percentage    Float?
+  twelfth_percentage  Float?
+  maths_marks         Int?
+  physics_marks       Int?
+  chemistry_marks     Int?
+  cutoff              Float?
+  entrance_exam_score Float?
+  category            String?  @default("BC") @db.VarChar(50)
+  course_preference   String?  @db.VarChar(255)
+  location_preference String?  @db.VarChar(255)
+  budget              Int?
+  marksheet_path      String?  @db.VarChar(500)
+  verification_status String?  @default("Awaiting") @db.VarChar(50)
+
+  @@map("academic_profiles")
+}
+
+model PredictionHistory {
+  id                Int      @id @default(autoincrement())
+  user_id           Int
+  college_id        Int
+  college           College  @relation(fields: [college_id], references: [id], onDelete: Cascade)
+  course_name       String   @db.VarChar(255)
+  chance_percentage Float
+  prediction_tier   String   @db.VarChar(50)
+  created_at        DateTime @default(now()) @db.Timestamptz
+
+  @@map("prediction_histories")
+}
+
