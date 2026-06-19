@@ -11,4 +11,5 @@ email-validator>=2.0.0
 numpy
 pandas
 scikit-learn
+reportlab>=4.0.0
 
